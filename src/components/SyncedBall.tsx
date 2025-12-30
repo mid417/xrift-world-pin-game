@@ -12,20 +12,31 @@ interface SyncedBallProps {
  */
 export const SyncedBall: React.FC<SyncedBallProps> = ({ position }) => {
   const meshRef = useRef<Mesh>(null)
-  const targetPosition = useRef(new Vector3(...position))
+  const targetPosition = useRef(new Vector3(position[0], position[1], position[2]))
+  const currentPosition = useRef(new Vector3(position[0], position[1], position[2]))
+  const isInitialized = useRef(false)
 
-  // ターゲット位置を更新
-  targetPosition.current.set(...position)
+  // propsが変わったらターゲット位置を更新
+  targetPosition.current.set(position[0], position[1], position[2])
 
   // 滑らかに補間
   useFrame(() => {
     if (meshRef.current) {
-      meshRef.current.position.lerp(targetPosition.current, 0.2)
+      // 初回は即座に位置を設定
+      if (!isInitialized.current) {
+        currentPosition.current.set(position[0], position[1], position[2])
+        meshRef.current.position.copy(currentPosition.current)
+        isInitialized.current = true
+      } else {
+        // 2回目以降はlerp
+        currentPosition.current.lerp(targetPosition.current, 0.2)
+        meshRef.current.position.copy(currentPosition.current)
+      }
     }
   })
 
   return (
-    <mesh ref={meshRef} position={position} castShadow>
+    <mesh ref={meshRef} position={[position[0], position[1], position[2]]} castShadow>
       <sphereGeometry args={[PACHINKO_CONFIG.ballRadius, 32, 32]} />
       <meshStandardMaterial
         color={COLORS.pachinko.ball}

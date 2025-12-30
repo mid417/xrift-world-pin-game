@@ -52,7 +52,7 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
 
   // オーナー判定を更新
   useEffect(() => {
-    isOwnerRef.current = sharedState.ownerId === clientId || sharedState.ownerId === null
+    isOwnerRef.current = sharedState.ownerId === clientId
   }, [sharedState.ownerId])
 
   // ボールをドロップ
@@ -163,8 +163,8 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
     })
   }, [setSharedState])
 
-  // 自分がオーナーかどうか
-  const isOwner = sharedState.ownerId === clientId || sharedState.ownerId === null
+  // 自分がオーナーかどうか（ボールがない場合は誰でもオーナーになれる）
+  const isOwner = sharedState.ownerId === clientId || (sharedState.ownerId === null && sharedState.balls.length === 0)
 
   return (
     <group position={position}>
