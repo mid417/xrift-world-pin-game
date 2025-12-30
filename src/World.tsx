@@ -1,7 +1,7 @@
 import { RigidBody } from '@react-three/rapier'
 import { Text } from '@react-three/drei'
 import { COLORS, WORLD_CONFIG } from './constants'
-import { Skybox } from '@xrift/world-components'
+import { Skybox, SpawnPoint } from '@xrift/world-components'
 import { PachinkoGame } from './components'
 
 export interface WorldProps {
@@ -15,6 +15,8 @@ export const World: React.FC<WorldProps> = ({ position = [0, 0, 0], scale = 1 })
   return (
     <group position={position} scale={scale}>
       <Skybox topColor={0x1e90ff} bottomColor={0x87ceeb} />
+      {/* プレイヤーのスポーン地点 */}
+      <SpawnPoint position={[0, 0, 7]} yaw={0} />      
 
       {/* 照明設定 */}
       <ambientLight intensity={0.4} />

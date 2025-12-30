@@ -227,7 +227,7 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
         interactionText="ボールを落とす"
       >
         <RigidBody type="fixed" colliders="cuboid">
-          <mesh position={[0.29, -2.56, 2.93]} castShadow>
+          <mesh position={[0.04, -2.56, 6.56]} castShadow>
             <boxGeometry args={[1, 0.3, 0.3]} />
             <meshStandardMaterial
               color="#4a9eff"
@@ -245,7 +245,7 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
         interactionText="リセット"
       >
         <RigidBody type="fixed" colliders="cuboid">
-          <mesh position={[1.54, -2.58, 2.9]} castShadow>
+          <mesh position={[1.54, -2.56, 6.63]} castShadow>
             <boxGeometry args={[0.8, 0.3, 0.3]} />
             <meshStandardMaterial
               color="#ff6b6b"
