@@ -13,14 +13,20 @@ interface LocalBallState {
   active: boolean
 }
 
+// 共有されるボールの状態（位置履歴を含む）
+interface SharedBallState {
+  id: number
+  /** 最新の位置履歴キュー（1秒分ずつ追加される） */
+  positionQueue: [number, number, number][]
+  /** シーケンス番号（重複再生防止用） */
+  sequenceNumber: number
+}
+
 // 共有される状態の型
 interface SharedGameState {
   score: number
   hitCount: number
-  balls: {
-    id: number
-    position: [number, number, number]
-  }[]
+  balls: SharedBallState[]
   lastUpdated: number
   ownerId: string | null // ゲームを実行している人のID
 }
@@ -85,21 +91,23 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
     setLocalBalls((prev) => [...prev, newBall])
     setBallIdCounter((prev) => prev + 1)
 
-    // 共有状態にも追加
+    // 共有状態にも追加（位置キューは空で開始）
     setSharedState((prev) => ({
       ...prev,
-      balls: [...prev.balls, { id: newBall.id, position: newBall.position }],
+      balls: [...prev.balls, { id: newBall.id, positionQueue: [], sequenceNumber: 0 }],
       lastUpdated: Date.now(),
     }))
   }, [localBalls, ballIdCounter, sharedState.ownerId, setSharedState])
 
-  // ボールの位置を同期
+  // ボールの位置履歴を同期（1秒分の位置配列とシーケンス番号を受け取る）
   const handleBallPositionUpdate = useCallback(
-    (ballId: number, newPosition: [number, number, number]) => {
+    (ballId: number, positions: [number, number, number][], sequenceNumber: number) => {
       setSharedState((prev) => ({
         ...prev,
         balls: prev.balls.map((b) =>
-          b.id === ballId ? { ...b, position: newPosition } : b
+          b.id === ballId
+            ? { ...b, positionQueue: positions, sequenceNumber }
+            : b
         ),
         lastUpdated: Date.now(),
       }))
@@ -117,9 +125,9 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
     }
   }, [setSharedState])
 
-  // ゴールに入った時
+  // ゴールに入った時（ボールIDとゴールインデックスを受け取る）
   const handleGoal = useCallback(
-    (goalIndex: number) => {
+    (ballId: number, goalIndex: number) => {
       if (isOwnerRef.current) {
         // 中央に近いほど高得点
         const centerIndex = Math.floor(PACHINKO_CONFIG.goalCount / 2)
@@ -131,6 +139,16 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
           score: prev.score + points,
         }))
       }
+
+      // ボールの削除を遅延させる（観戦者が最後まで再生できるように）
+      setTimeout(() => {
+        setLocalBalls((prev) => prev.filter((b) => b.id !== ballId))
+        setSharedState((prev) => ({
+          ...prev,
+          balls: prev.balls.filter((b) => b.id !== ballId),
+          lastUpdated: Date.now(),
+        }))
+      }, 1500) // 1.5秒後に削除（観戦者の再生遅延 + バッファ）
     },
     [setSharedState]
   )
@@ -168,7 +186,7 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
   return (
     <group position={position}>
       {/* ゲームボード */}
-      <GameBoard onPinHit={handlePinHit} onGoal={handleGoal} />
+      <GameBoard onPinHit={handlePinHit} />
 
       {/* ボールたち */}
       {isOwner ? (
@@ -181,14 +199,19 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
               position={ball.position}
               initialVelocity={ball.velocity}
               parentPosition={position}
+              onGoal={(goalIndex: number) => handleGoal(ball.id, goalIndex)}
               onOutOfBounds={() => handleBallOutOfBounds(ball.id)}
-              onPositionUpdate={(pos: [number, number, number]) => handleBallPositionUpdate(ball.id, pos)}
+              onPositionUpdate={(positions: [number, number, number][], seqNum: number) => handleBallPositionUpdate(ball.id, positions, seqNum)}
             />
           ))
       ) : (
-        // 観戦者: 同期された位置を表示
+        // 観戦者: 同期された位置履歴を再生
         sharedState.balls.map((ball) => (
-          <SyncedBall key={ball.id} position={ball.position} />
+          <SyncedBall
+            key={ball.id}
+            positionQueue={ball.positionQueue}
+            sequenceNumber={ball.sequenceNumber}
+          />
         ))
       )}
 

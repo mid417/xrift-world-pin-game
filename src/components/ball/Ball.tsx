@@ -1,8 +1,15 @@
 import { RigidBody, RapierRigidBody } from '@react-three/rapier'
-import { useRef, useEffect, useMemo } from 'react'
+import { useRef, useEffect } from 'react'
 import { Mesh } from 'three'
 import { useFrame } from '@react-three/fiber'
 import { COLORS, PACHINKO_CONFIG } from '../../constants'
+
+// 位置記録の間隔（秒）
+const RECORD_INTERVAL = 0.1
+// 同期する間隔（秒）= 何秒分の記録を溜めるか
+const SYNC_INTERVAL = 1.0
+// 1回の同期で送信する記録数
+const RECORDS_PER_SYNC = Math.round(SYNC_INTERVAL / RECORD_INTERVAL)
 
 interface BallProps {
   position: [number, number, number]
@@ -11,23 +18,32 @@ interface BallProps {
   parentPosition?: [number, number, number]
   onGoal?: (goalIndex: number) => void
   onOutOfBounds?: () => void
-  onPositionUpdate?: (position: [number, number, number]) => void
+  /** 位置履歴とシーケンス番号を送信するコールバック */
+  onPositionUpdate?: (positions: [number, number, number][], sequenceNumber: number) => void
 }
 
 export const Ball: React.FC<BallProps> = ({
   position,
   initialVelocity = [0, 0, 0],
   parentPosition = [0, 0, 0],
+  onGoal,
   onOutOfBounds,
   onPositionUpdate,
 }) => {
   const meshRef = useRef<Mesh>(null)
   const rigidBodyRef = useRef<RapierRigidBody>(null)
   const hasCalledOutOfBoundsRef = useRef(false)
-  const lastSyncTimeRef = useRef(0)
+  const hasCalledGoalRef = useRef(false)
+  const lastRecordTimeRef = useRef(0)
   const hasAppliedInitialVelocityRef = useRef(false)
-  // インスタンスごとに位置報告用タプルを保持（GCを減らす）
-  const positionTuple = useMemo<[number, number, number]>(() => [0, 0, 0], [])
+  // ボールが非表示かどうか
+  const isHiddenRef = useRef(false)
+  // ゴール後の経過時間（秒）
+  const goalTimerRef = useRef(0)
+  // 位置記録バッファ（0.1秒ごとに追加、1秒分溜まったら送信）
+  const positionBufferRef = useRef<[number, number, number][]>([])
+  // シーケンス番号（同期ごとにインクリメント）
+  const sequenceNumberRef = useRef(0)
 
   // 初期速度を適用
   useEffect(() => {
@@ -48,22 +64,88 @@ export const Ball: React.FC<BallProps> = ({
       // 下に落ちすぎた場合
       if (pos.y < -10 && !hasCalledOutOfBoundsRef.current) {
         hasCalledOutOfBoundsRef.current = true
+        // 残りのバッファがあれば送信
+        if (positionBufferRef.current.length > 0 && onPositionUpdate) {
+          sequenceNumberRef.current += 1
+          onPositionUpdate([...positionBufferRef.current], sequenceNumberRef.current)
+          positionBufferRef.current = []
+        }
         onOutOfBounds?.()
-        return // 以降の処理（位置報告）をスキップ
+        return
       }
 
       // ゴールに落ちた後は位置報告を停止
       if (hasCalledOutOfBoundsRef.current) return
 
-      // 0.3秒ごとに位置を報告
-      lastSyncTimeRef.current += delta
-      if (lastSyncTimeRef.current >= 0.3 && onPositionUpdate) {
-        lastSyncTimeRef.current = 0
-        // ワールド座標からローカル座標に変換して報告
-        positionTuple[0] = pos.x - parentPosition[0]
-        positionTuple[1] = pos.y - parentPosition[1]
-        positionTuple[2] = pos.z - parentPosition[2]
-        onPositionUpdate(positionTuple)
+      // ゴール後のタイマー処理（1秒間留まってから消える）
+      if (hasCalledGoalRef.current) {
+        goalTimerRef.current += delta
+        
+        // 1秒間は位置を記録し続ける
+        if (goalTimerRef.current < 1.0) {
+          lastRecordTimeRef.current += delta
+          if (lastRecordTimeRef.current >= RECORD_INTERVAL) {
+            lastRecordTimeRef.current = 0
+            const localPos: [number, number, number] = [
+              pos.x - parentPosition[0],
+              pos.y - parentPosition[1],
+              pos.z - parentPosition[2],
+            ]
+            positionBufferRef.current.push(localPos)
+
+            if (positionBufferRef.current.length >= RECORDS_PER_SYNC && onPositionUpdate) {
+              sequenceNumberRef.current += 1
+              onPositionUpdate([...positionBufferRef.current], sequenceNumberRef.current)
+              positionBufferRef.current = []
+            }
+          }
+        } else if (!isHiddenRef.current) {
+          // 1秒経過後にボールを非表示にして残りのバッファを送信
+          isHiddenRef.current = true
+          if (meshRef.current) {
+            meshRef.current.visible = false
+          }
+          if (positionBufferRef.current.length > 0 && onPositionUpdate) {
+            sequenceNumberRef.current += 1
+            onPositionUpdate([...positionBufferRef.current], sequenceNumberRef.current)
+            positionBufferRef.current = []
+          }
+        }
+        return
+      }
+
+      // ゴール判定（ローカル座標でy < -2.5 = 盤面下部）
+      const localY = pos.y - parentPosition[1]
+      if (localY < -2.5 && !hasCalledGoalRef.current) {
+        hasCalledGoalRef.current = true
+        // ゴールのx位置からゴールインデックスを計算
+        const localX = pos.x - parentPosition[0]
+        const boardWidth = 4 // PACHINKO_CONFIG.boardWidth
+        const goalCount = 5 // PACHINKO_CONFIG.goalCount
+        const goalIndex = Math.floor(((localX + boardWidth / 2) / boardWidth) * goalCount)
+        const clampedIndex = Math.max(0, Math.min(goalCount - 1, goalIndex))
+        onGoal?.(clampedIndex)
+        // ゴール後も1秒間は位置記録を続けるため、ここではreturnしない
+      }
+
+      // 0.1秒ごとに位置を記録
+      lastRecordTimeRef.current += delta
+      if (lastRecordTimeRef.current >= RECORD_INTERVAL) {
+        lastRecordTimeRef.current = 0
+        // ワールド座標からローカル座標に変換して記録
+        const localPos: [number, number, number] = [
+          pos.x - parentPosition[0],
+          pos.y - parentPosition[1],
+          pos.z - parentPosition[2],
+        ]
+        positionBufferRef.current.push(localPos)
+
+        // 1秒分（10つ）溜まったら同期
+        if (positionBufferRef.current.length >= RECORDS_PER_SYNC && onPositionUpdate) {
+          sequenceNumberRef.current += 1
+          onPositionUpdate([...positionBufferRef.current], sequenceNumberRef.current)
+          positionBufferRef.current = []
+        }
       }
     }
   })
