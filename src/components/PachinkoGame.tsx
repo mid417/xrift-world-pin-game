@@ -2,8 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { Interactable, useInstanceState } from '@xrift/world-components'
 import { RigidBody } from '@react-three/rapier'
 import { GameBoard } from './GameBoard'
-import { Ball } from './Ball'
-import { SyncedBall } from './SyncedBall'
+import { Ball, SyncedBall } from './ball'
 import { PACHINKO_CONFIG, COLORS } from '../constants'
 import { Text } from '@react-three/drei'
 
@@ -181,8 +180,9 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
               key={ball.id}
               position={ball.position}
               initialVelocity={ball.velocity}
+              parentPosition={position}
               onOutOfBounds={() => handleBallOutOfBounds(ball.id)}
-              onPositionUpdate={(pos) => handleBallPositionUpdate(ball.id, pos)}
+              onPositionUpdate={(pos: [number, number, number]) => handleBallPositionUpdate(ball.id, pos)}
             />
           ))
       ) : (

@@ -1,12 +1,14 @@
 import { RigidBody, RapierRigidBody } from '@react-three/rapier'
-import { useRef, useEffect } from 'react'
+import { useRef, useEffect, useMemo } from 'react'
 import { Mesh } from 'three'
 import { useFrame } from '@react-three/fiber'
-import { COLORS, PACHINKO_CONFIG } from '../constants'
+import { COLORS, PACHINKO_CONFIG } from '../../constants'
 
 interface BallProps {
   position: [number, number, number]
   initialVelocity?: [number, number, number]
+  /** 親グループのワールド位置（ローカル座標変換用） */
+  parentPosition?: [number, number, number]
   onGoal?: (goalIndex: number) => void
   onOutOfBounds?: () => void
   onPositionUpdate?: (position: [number, number, number]) => void
@@ -15,6 +17,7 @@ interface BallProps {
 export const Ball: React.FC<BallProps> = ({
   position,
   initialVelocity = [0, 0, 0],
+  parentPosition = [0, 0, 0],
   onOutOfBounds,
   onPositionUpdate,
 }) => {
@@ -23,6 +26,8 @@ export const Ball: React.FC<BallProps> = ({
   const hasCalledOutOfBoundsRef = useRef(false)
   const lastSyncTimeRef = useRef(0)
   const hasAppliedInitialVelocityRef = useRef(false)
+  // インスタンスごとに位置報告用タプルを保持（GCを減らす）
+  const positionTuple = useMemo<[number, number, number]>(() => [0, 0, 0], [])
 
   // 初期速度を適用
   useEffect(() => {
@@ -44,13 +49,21 @@ export const Ball: React.FC<BallProps> = ({
       if (pos.y < -10 && !hasCalledOutOfBoundsRef.current) {
         hasCalledOutOfBoundsRef.current = true
         onOutOfBounds?.()
+        return // 以降の処理（位置報告）をスキップ
       }
 
-      // 0.5秒ごとに位置を報告
+      // ゴールに落ちた後は位置報告を停止
+      if (hasCalledOutOfBoundsRef.current) return
+
+      // 0.3秒ごとに位置を報告
       lastSyncTimeRef.current += delta
-      if (lastSyncTimeRef.current >= 0.5 && onPositionUpdate) {
+      if (lastSyncTimeRef.current >= 0.3 && onPositionUpdate) {
         lastSyncTimeRef.current = 0
-        onPositionUpdate([pos.x, pos.y, pos.z])
+        // ワールド座標からローカル座標に変換して報告
+        positionTuple[0] = pos.x - parentPosition[0]
+        positionTuple[1] = pos.y - parentPosition[1]
+        positionTuple[2] = pos.z - parentPosition[2]
+        onPositionUpdate(positionTuple)
       }
     }
   })

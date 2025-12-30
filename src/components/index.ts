@@ -1,5 +1,4 @@
 export { Pin } from './Pin'
-export { Ball } from './Ball'
-export { SyncedBall } from './SyncedBall'
+export { Ball, SyncedBall } from './ball'
 export { GameBoard } from './GameBoard'
 export { PachinkoGame } from './PachinkoGame'
