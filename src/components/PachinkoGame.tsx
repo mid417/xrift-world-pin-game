@@ -27,6 +27,7 @@ interface SharedGameState {
   score: number
   hitCount: number
   balls: SharedBallState[]
+  totalDrops: number // 累計ドロップ数
   lastUpdated: number
   ownerId: string | null // ゲームを実行している人のID
 }
@@ -51,6 +52,7 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
     score: 0,
     hitCount: 0,
     balls: [],
+    totalDrops: 0,
     lastUpdated: 0,
     ownerId: null,
   })
@@ -62,8 +64,8 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
 
   // ボールをドロップ
   const dropBall = useCallback(() => {
-    const activeBalls = localBalls.filter((b) => b.active)
-    if (activeBalls.length >= PACHINKO_CONFIG.maxBalls) {
+    // 累計ドロップ数が最大に達していたらドロップしない
+    if (sharedState.totalDrops >= PACHINKO_CONFIG.maxBalls) {
       return // 最大ボール数に達している
     }
 
@@ -95,9 +97,10 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
     setSharedState((prev) => ({
       ...prev,
       balls: [...prev.balls, { id: newBall.id, positionQueue: [], sequenceNumber: 0 }],
+      totalDrops: prev.totalDrops + 1,
       lastUpdated: Date.now(),
     }))
-  }, [localBalls, ballIdCounter, sharedState.ownerId, setSharedState])
+  }, [localBalls, ballIdCounter, sharedState.ownerId, sharedState.totalDrops, setSharedState])
 
   // ボールの位置履歴を同期（1秒分の位置配列とシーケンス番号を受け取る）
   const handleBallPositionUpdate = useCallback(
@@ -171,10 +174,12 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
   // リセット
   const resetGame = useCallback(() => {
     setLocalBalls([])
+    setBallIdCounter(0)
     setSharedState({
       score: 0,
       hitCount: 0,
       balls: [],
+      totalDrops: 0,
       lastUpdated: Date.now(),
       ownerId: null,
     })
@@ -310,7 +315,7 @@ export const PachinkoGame: React.FC<PachinkoGameProps> = ({ position = [0, 0, 0]
           anchorX="center"
           anchorY="middle"
         >
-          {`${sharedState.balls.length} / ${PACHINKO_CONFIG.maxBalls}`}
+          {`${sharedState.totalDrops} / ${PACHINKO_CONFIG.maxBalls}`}
         </Text>
       </group>
 

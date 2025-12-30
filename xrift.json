@@ -1,7 +1,7 @@
 {
   "world": {
     "distDir": "./dist",
-    "title": "練習ワールド 2",
+    "title": "練習用ワールド 2",
     "description": "ワールド作成練習用で、動かない可能性があります。",
     "thumbnailPath": "thumbnail.png",
     "buildCommand": "npm run build",

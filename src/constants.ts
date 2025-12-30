@@ -24,6 +24,7 @@ export const PACHINKO_CONFIG = {
   ballRestitution: 0.6, // 跳ね返り係数
   ballFriction: 0.1,
   ballLinearDamping: 0.1,
+  ballGravityScale: 1.1, // 重力スケール（1.0がデフォルト、小さいほど軽く、大きいほど重い）
 
   // 壁設定
   wallThickness: 0.2,

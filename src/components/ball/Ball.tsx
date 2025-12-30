@@ -158,6 +158,7 @@ export const Ball: React.FC<BallProps> = ({
       restitution={PACHINKO_CONFIG.ballRestitution}
       friction={PACHINKO_CONFIG.ballFriction}
       linearDamping={PACHINKO_CONFIG.ballLinearDamping}
+      gravityScale={PACHINKO_CONFIG.ballGravityScale}
       position={position}
       mass={1}
     >

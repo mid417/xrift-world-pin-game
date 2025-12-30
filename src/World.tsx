@@ -77,10 +77,21 @@ export const World: React.FC<WorldProps> = ({ position = [0, 0, 0], scale = 1 })
           maxWidth={2.2}
           textAlign="left"
         >
+          •ボールの発射はランダムです
+        </Text>
+        <Text
+          position={[0, -0.2, 0.1]}
+          fontSize={0.12}
+          color="#ffffff"
+          anchorX="center"
+          anchorY="middle"
+          maxWidth={2.2}
+          textAlign="left"
+        >
           •操作者を切り替える場合はリセットしてください
         </Text>
         <Text
-          position={[0, -0.3, 0.1]}
+          position={[0, -0.5, 0.1]}
           fontSize={0.12}
           color="#ffffff"
           anchorX="center"
