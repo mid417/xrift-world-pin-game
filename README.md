@@ -1,6 +1,8 @@
-# XRift World - Peglin Clone（パチンコゲーム）
+# XRift World - パチンコゲーム
 
 マルチプレイヤー対応のパチンコゲームワールドです。
+
+![サムネイル](public/thumbnail.png)
 
 ![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber-v9.4-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -72,7 +74,7 @@ xrift upload world
 ## プロジェクト構成
 
 ```
-peglin-clone/
+game/
 ├── public/                 # 静的アセット
 │   └── thumbnail.png      # サムネイル画像
 ├── src/
