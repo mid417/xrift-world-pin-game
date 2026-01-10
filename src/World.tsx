@@ -33,11 +33,11 @@ export const World: React.FC<WorldProps> = ({ position = [0, 0, 0], scale = 1 })
         shadow-camera-bottom={-15}
         shadow-bias={-0.0005}
       />
-      <pointLight position={[0, 5, 5]} intensity={0.5} color={COLORS.pachinko.pin} />
+      {/* <pointLight position={[0, 5, 5]} intensity={0.5} color={COLORS.pachinko.pin} /> */}
 
       {/* 地面 */}
       <RigidBody type="fixed" colliders="cuboid">
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>ｊ
+        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[worldSize, worldSize]} />
           <meshStandardMaterial color={COLORS.ground} />
         </mesh>

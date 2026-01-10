@@ -40,6 +40,6 @@
       "group": "test",
       "isBackground": true,
       "problemMatcher": ["$tsc"]
-    },
+    }
   ]
 }
